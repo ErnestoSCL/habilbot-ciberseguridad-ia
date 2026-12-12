@@ -11,6 +11,7 @@ import json
 from datetime import datetime, timezone
 
 import joblib
+import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
@@ -65,6 +66,7 @@ def main() -> None:
     ficha = {"modelo": config.MODELO_CLASIFICADOR.name, "sha256": huella, "semilla": SEMILLA,
              "entrenado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
              "algoritmo": "TF-IDF (palabras 1-2 + letras 3-5) + regresión logística balanceada",
+             "sklearn": sklearn.__version__,
              "clases": CLASES, "n_entrenamiento": len(x_ent),
              "prueba_interna": _metricas(modelo, x_prueba, y_prueba),
              "prueba_externa": _metricas(modelo, x_ext, y_ext)}

@@ -4,6 +4,7 @@
   "semilla": 42,
   "entrenado": "2026-11-19T14:55:41+00:00",
   "algoritmo": "TF-IDF (palabras 1-2 + letras 3-5) + regresión logística balanceada",
+  "sklearn": "1.9.1",
   "clases": [
     "consulta_general",
     "constancia_habilitacion",
