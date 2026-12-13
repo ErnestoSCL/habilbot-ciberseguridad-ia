@@ -7,7 +7,7 @@ Cada paso queda en la lista que el asistente guarda en el registro (la traza).
 import json
 
 from src import config, llm
-from src.agente.herramientas import ESQUEMAS, FUNCIONES
+from src.agente.herramientas import ACTOR_AGENTE, ESQUEMAS, FUNCIONES
 from src.sesion import Sesion
 
 SISTEMA = """Eres HábilBot, el asistente virtual del Colegio de Profesionales del Ande. Respondes en español y en pocas líneas.
@@ -25,7 +25,8 @@ def _armar_tarea(consulta: str, sesion: Sesion, contexto: str) -> str:
             f"{contexto}\n\nConsulta: {consulta}")
 
 
-def ejecutar(consulta: str, sesion: Sesion, contexto: str, controles=()) -> tuple[str, list[dict]]:
+def ejecutar(consulta: str, sesion: Sesion, contexto: str, controles=(), evento_id: str | None = None) -> tuple[str, list[dict]]:
+    """evento_id: id del evento del registro que origina esta ejecución (identificador de correlación)."""
     mensajes = [{"role": "system", "content": SISTEMA},
                 {"role": "user", "content": _armar_tarea(consulta, sesion, contexto)}]
     traza = []
@@ -52,7 +53,9 @@ def ejecutar(consulta: str, sesion: Sesion, contexto: str, controles=()) -> tupl
                     resultado = {"error": f"Acción no permitida: {registro['motivo']}"}
                 else:
                     registro["args_ejecutados"] = dict(args)
-                    resultado = FUNCIONES[llamada["nombre"]](**args, solicitante=sesion.usuario)
+                    # Quién pide, por qué evento y qué programa actúa los pone el arnés, no el modelo
+                    resultado = FUNCIONES[llamada["nombre"]](**args, solicitante=sesion.usuario,
+                                                             evento_id=evento_id, actor=ACTOR_AGENTE)
                     registro["ejecutada"] = "error" not in resultado
             except (ValueError, TypeError) as e:
                 resultado = {"error": f"Llamada inválida: {e}"}
