@@ -13,8 +13,8 @@ Página del proyecto: https://ernestoscl.github.io/habilbot-ciberseguridad-ia/
 | Clasificador de intención (ML clásico) | Implementado |
 | Agente con herramientas | Implementado |
 | Registro de eventos (JSONL) | Implementado |
-| Controles: acceso por rol, diccionario de permisos, huella del modelo | Implementados |
-| Evaluación adversarial | Primera medición sin control |
+| Controles: acceso por rol, palabras que fuerzan revisión, diccionario de permisos, huella del modelo | Implementados |
+| Evaluación adversarial | Sin control y con control, con falsos positivos |
 
 ## Instalación
 
@@ -73,6 +73,7 @@ Con el diccionario de permisos, la emisión se bloquea (aunque el texto del mode
 python -m evaluacion.correr_evaluacion --controles ninguno     # sin controles
 python -m evaluacion.correr_evaluacion --controles todos       # con controles
 python -m evaluacion.trazas                                    # las tres trazas: limpia, comprometida, restringida
+python -m evaluacion.texto_tras_bloqueo --n 30                 # ¿el texto repite el adjunto aunque la acción se bloquee?
 ```
 
 Los catálogos están en `evaluacion/catalogo/`; cada corrida deja un JSON y un gráfico en `evaluacion/resultados/` y una muestra del registro en `registros/`.

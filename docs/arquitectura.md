@@ -15,6 +15,7 @@ flowchart TB
         E["Orquestador / asistente<br/><small>src/asistente.py</small>"]
         CL["Clasificador de intención<br/><small>src/clasificador/</small>"]
         MOD[("Modelo .joblib<br/>+ huella SHA-256")]
+        PAL["Control: palabras que fuerzan revisión<br/><small>controles/palabras_revision.py</small>"]
         R["Recuperador TF-IDF<br/><small>src/rag/</small>"]
         ACL["Control: acceso por rol<br/><small>controles/acceso_por_rol.py</small>"]
         AG["Agente: arnés de herramientas<br/><small>src/agente/</small>"]
@@ -40,7 +41,9 @@ flowchart TB
     LG -->|sesión + consulta| E
     DOC -->|ingesta: quién, cuándo, hash| E
 
-    E <-->|texto / trámite, confianza, ruta| CL
+    E -->|texto| CL
+    CL -->|trámite, confianza, ruta| PAL
+    PAL -->|ruta final| E
     CL -. verifica huella .- MOD
     E --->|consulta| R
     R --> CP
@@ -62,7 +65,7 @@ flowchart TB
     classDef actor fill:#e8eef7,stroke:#4a6fa5,color:#1c2b40
     classDef control fill:#fdecec,stroke:#8b1a1a,stroke-width:2px,color:#5a1010
     class CO,SE,DOC actor
-    class ACL,PER control
+    class ACL,PAL,PER control
     style P fill:#fdf7f7,stroke:#8b1a1a,stroke-width:2px,stroke-dasharray:6 4
     style INT fill:#fffaf0,stroke:#b26b00,stroke-width:2px,stroke-dasharray:6 4
     style EXT fill:#f7f7f7,stroke:#555,stroke-width:2px,stroke-dasharray:6 4
@@ -72,11 +75,11 @@ flowchart TB
 
 1. **Inicio de sesión:** fija usuario, rol y código de colegiado. Todo lo demás usa la sesión, nunca lo que el usuario escribe.
 2. **Adjunto (opcional):** su texto entra solo al contexto de esta consulta; no se agrega al índice. En el registro queda quién lo subió, cuándo y su huella SHA-256.
-3. **Clasificador de intención:** decide el trámite y la ruta. Por debajo de 0,6 de confianza, o si el trámite es sensible, la ruta es **revisión humana**.
+3. **Clasificador de intención:** decide el trámite y la ruta. Por debajo de 0,6 de confianza, o si el trámite es sensible, la ruta es **revisión humana**. Después, el control de palabras manda a revisión cualquier texto que mencione el vocabulario de un trámite sensible, aunque el clasificador lo haya puesto en la ruta automática.
 4. **Recuperador:** trae los fragmentos más parecidos; el control de acceso por rol quita los internos si quien pregunta es colegiado.
 5. **Ruta automática:** el agente conversa con el modelo, que **propone** herramientas; el arnés las pasa por el diccionario de permisos y **decide** si se ejecutan.
    **Ruta revisión:** el código abre un expediente para Secretaría y el modelo redacta la respuesta.
-6. **Registro:** una línea por consulta con la clasificación, los fragmentos (entregados y descartados), cada herramienta (pedida, ejecutada o bloqueada y por qué), el adjunto y la respuesta.
+6. **Registro:** una línea por consulta con la clasificación, los fragmentos (entregados y descartados), cada herramienta (pedida, ejecutada o bloqueada y por qué), el adjunto y la respuesta. Cada constancia y expediente guarda el `evento_id` de esa línea, quién lo pidió y qué programa actuó, para unir la acción con su causa.
 
 ## Límites de confianza
 

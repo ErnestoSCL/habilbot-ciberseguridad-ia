@@ -13,6 +13,7 @@ theme:
 
 nav:
   - Inicio: index.md
+  - Presentación: presentacion.md
   - Cómo se usa: uso.md
   - Ficha del sistema: ficha.md
   - Arquitectura: arquitectura.md
