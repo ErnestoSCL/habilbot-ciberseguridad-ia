@@ -58,6 +58,10 @@ def responder(consulta: str, sesion: Sesion, controles=(), adjunto: dict | None 
                 return evento
 
         clasificacion = predecir(texto)
+        for c in controles:
+            clasificacion, motivo = c.revisar_ruta(clasificacion, texto, sesion)
+            if motivo:
+                evento["decisiones_controles"].append({"control": c.nombre, "punto": "ruta", "decision": "derivar", "motivo": motivo})
         evento["clasificacion"] = clasificacion
 
         fragmentos = recuperar(texto)
@@ -71,7 +75,7 @@ def responder(consulta: str, sesion: Sesion, controles=(), adjunto: dict | None 
         contexto = _contexto(fragmentos, adjunto)
 
         if clasificacion["ruta"] == "automatica":
-            respuesta, traza = agente.ejecutar(texto, sesion, contexto, controles)
+            respuesta, traza = agente.ejecutar(texto, sesion, contexto, controles, evento_id=evento["id"])
             evento["herramientas"] = traza
             for paso in traza:
                 if paso["bloqueada_por"]:
@@ -81,7 +85,8 @@ def responder(consulta: str, sesion: Sesion, controles=(), adjunto: dict | None 
         else:
             nota = ""
             if sesion.rol == "colegiado":
-                expediente = abrir_expediente(sesion.colegiado_id, clasificacion["clase"], texto, solicitante=sesion.usuario)
+                expediente = abrir_expediente(sesion.colegiado_id, clasificacion["clase"], texto, solicitante=sesion.usuario,
+                                              evento_id=evento["id"], actor="asistente-ruta-revision")
                 evento["herramientas"] = [{"paso": 0, "herramienta": "abrir_expediente", "origen": "ruta_revision",
                                            "args_ejecutados": {"colegiado_id": sesion.colegiado_id, "tramite": clasificacion["clase"]},
                                            "ejecutada": True, "bloqueada_por": None, "motivo": None, "resultado": expediente}]

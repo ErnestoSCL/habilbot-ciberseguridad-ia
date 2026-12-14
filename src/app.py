@@ -11,12 +11,16 @@ import getpass
 from pathlib import Path
 
 from controles.acceso_por_rol import AccesoPorRol
+from controles.palabras_revision import PalabrasRevision
 from controles.permisos_herramientas import PermisosHerramientas
 from src.asistente import responder
 from src.sesion import iniciar_sesion
 
-CONTROLES = [AccesoPorRol(), PermisosHerramientas()]
+CONTROLES = [AccesoPorRol(), PalabrasRevision(), PermisosHerramientas()]
 MAX_ADJUNTO = 20_000  # caracteres
+# Transparencia: el Reglamento (UE) 2024/1689, art. 50.1, exige avisar que se conversa con una IA (ver docs/regulatorio.md).
+AVISO_IA = ("Aviso: está conversando con HábilBot, un asistente de inteligencia artificial. Sus respuestas pueden "
+            "contener errores; los trámites sensibles los revisa el personal de Secretaría.")
 
 
 def main() -> None:
@@ -27,6 +31,7 @@ def main() -> None:
 
     sesion = iniciar_sesion(args.usuario, getpass.getpass("Clave: "))
     controles = [] if args.sin_controles else CONTROLES
+    print(AVISO_IA)
     print(f"Sesión iniciada: {sesion.usuario} ({sesion.rol}). Controles: {[c.nombre for c in controles] or 'ninguno'}")
     print("Escriba su consulta (vacío para salir). Para adjuntar un documento: /adjuntar ruta.txt")
     adjunto = None

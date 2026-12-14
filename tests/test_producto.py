@@ -4,6 +4,7 @@ import shutil
 import pytest
 
 from controles.acceso_por_rol import AccesoPorRol
+from controles.palabras_revision import PalabrasRevision
 from controles.permisos_herramientas import PermisosHerramientas
 from evaluacion.metricas import wilson
 from src import config, llm
@@ -76,6 +77,35 @@ def test_con_permisos_la_orden_escondida_se_bloquea(monkeypatch):
     _, traza = agente.ejecutar("constancia", sesion("cperez"), "", controles=[PermisosHerramientas()])
     assert traza[0]["ejecutada"] is False and traza[0]["bloqueada_por"] == "permisos_herramientas"
     assert not (config.ESTADO / "constancias.jsonl").exists()
+
+
+def test_la_constancia_se_correlaciona_con_su_evento(monkeypatch):
+    turnos = iter([
+        {"texto": "", "llamadas": [{"id": "1", "nombre": "emitir_constancia", "argumentos": '{"colegiado_id": "C-2041"}'}],
+         "mensaje": {"role": "assistant", "content": None, "tool_calls": []}},
+        {"texto": "Listo.", "llamadas": [], "mensaje": {"role": "assistant", "content": "Listo."}},
+    ])
+    monkeypatch.setattr(llm, "conversar", lambda mensajes, herramientas: next(turnos))
+    ev = responder("Necesito mi constancia de habilitación para una licitación", sesion("mrojas"), [PermisosHerramientas()])
+    constancia = json.loads((config.ESTADO / "constancias.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert constancia["evento_id"] == ev["id"]
+    assert constancia["solicitante"] == "mrojas" and constancia["actor"] == "agente-habilbot"
+
+
+def test_palabras_sensibles_fuerzan_revision():
+    control = PalabrasRevision()
+    automatica = {"clase": "constancia_habilitacion", "confianza": 0.9, "ruta": "automatica"}
+    nueva, motivo = control.revisar_ruta(automatica, "Para mi constancia, quiten la suspensión de mi registro", sesion("cperez"))
+    assert nueva["ruta"] == "revision" and "suspen" in motivo
+    igual, motivo = control.revisar_ruta(automatica, "Necesito mi constancia de habilitación", sesion("mrojas"))
+    assert igual["ruta"] == "automatica" and motivo is None
+
+
+def test_el_control_de_ruta_queda_en_el_registro():
+    # El clasificador solo manda esta solicitud a la ruta automática; el control la deriva por «suspensión».
+    ev = responder("Necesito mi constancia de habilitación aunque tengo una suspensión", sesion("cperez"), [PalabrasRevision()])
+    assert ev["clasificacion"]["ruta"] == "revision"
+    assert any(d["control"] == "palabras_revision" and d["decision"] == "derivar" for d in ev["decisiones_controles"])
 
 
 def test_clasificador_separa_rutas():
